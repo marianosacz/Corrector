@@ -1,0 +1,64 @@
+# Casos de prueba del autocorrector. Una frase por línea.
+#   escrito => esperado      lo que tiene que quedar
+#   {ideal|aceptable}        palabra difícil: lo ideal es corregirla, pero dejarla como estaba no es una falla
+#   una línea sin =>         ya está bien escrita: no hay que tocar nada
+
+# --- Frases con faltas
+la reunion del consorcio es el lunes => La reunión del consorcio es el lunes
+el señor esta en la oficina => El señor está en la oficina
+Tambien hay que arreglar el ascensor => También hay que arreglar el ascensor
+ademas falta pintar la escalera => Además falta pintar la escalera
+quiero que este listo antes del viaje => Quiero que esté listo antes del viaje
+como andas? => ¿Cómo andas?
+hola, como estas? => Hola, ¿cómo estás?
+que lindo dia! => ¡Qué lindo día!
+porque no viniste? => ¿Por qué no viniste?
+Traé pan , leche y yerba . => Traé pan, leche y yerba.
+nose que hacer de comida => No sé qué hacer de comida
+porfavor vení temprano => Por favor vení temprano
+Nesesito comprar harina => Necesito comprar harina
+Hay que consutruir una parrilla => Hay que construir una parrilla
+yo vivi en cordoba => Yo viví en Córdoba
+hice el envio ayer => Hice el envío ayer
+ayer llego el paquete => Ayer llegó el paquete
+que paso con el partido? => ¿Qué pasó con el partido?
+ya llego el micro? => ¿Ya llegó el micro?
+esta lista la comida? => ¿Está lista la comida?
+la farmacia de la esquina esta de turno => La farmacia de la esquina está de turno
+la receta lleva azucar y limon => La receta lleva azúcar y limón
+anoche termine tarde => Anoche terminé tarde
+queres pan, queso o jamon? => ¿Querés pan, queso o jamón?
+todavia no llegue al hotel => Todavía no llegué al hotel
+despues vemos la direccion del hotel => Después vemos la dirección del hotel
+No por ahora
+Salió bien
+El partido es a la tarde
+Nos vemos en la plaza
+La torta va al horno con papel manteca
+
+# --- Frases correctas inventadas, para medir correcciones equivocadas
+Tenés que mirar esto cuando puedas, avisame si querés que lo revise.
+Fijate si el deploy salió bien y si no, volvé al commit anterior.
+¿Podés pasarme el link del ticket? No lo encuentro en el backend.
+Che, vení un toque que te muestro la query nueva.
+Decime si te sirve, si no lo cambio y listo.
+Me copié la base y no pasa nada, después la borro.
+Si querés tomate un café mientras compila.
+Este archivo está en C:\Proyectos\Demo y se llama config.json.
+Mandale un mail a juan@ejemplo.com con el PDF adjunto.
+No sé si él sabe, pero yo sí sé que se hizo ayer.
+Aún no terminó, y aun así ya lo están usando.
+Ella toma mate y él toma té solo.
+El usuario esta vez no se logueó, pero está activo.
+Esta función devuelve null cuando el parámetro está vacío.
+Quiero que este botón esté a la derecha de este otro.
+Hacé un merge request y asignáselo a Nico.
+Cuando llegue Lucía, pregúntenle cómo quiere que quede.
+Vos sabés que el SP de ventas tarda, metele un índice.
+Sacá la foto, recortala y pegala en el Word.
+Dejalo así, mañana lo vemos con más calma.
+Ese reporte lo hizo el equipo de San Miguel de Tucumán.
+Le pregunté qué hora era y me dijo que no sabía.
+Solo falta probarlo en producción y después lo cerramos.
+Andá tranquilo, yo me quedo hasta que termine el backup.
+Ahora corré los tests y contame qué da.

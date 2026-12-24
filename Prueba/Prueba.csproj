@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- MS: 2026-12-23: WPF solo por UI Automation, para leer la barra de direcciones de nuestro navegador. -->
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <SatelliteResourceLanguages>es</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="System.IO" />
+    <EmbeddedResource Include="page.html;casos-prueba.txt" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

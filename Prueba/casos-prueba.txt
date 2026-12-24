@@ -1,0 +1,131 @@
+# Casos de la prueba en vivo. Una línea: nombre | campos | "teclas" | "esperado" | ms entre teclas (opcional)
+# campos: ventana.texto ventana.rich ventana.clave word excel notas notas.buscar (la caja de Ctrl+F), aca (--solo aca), y nav.X (los dos navegadores), chrome.X o firefox.X,
+#   con X = input textarea editable lexical ckeditor tiptap quill slate chat-lexical chat-ckeditor chat-tiptap chat-quill
+#   chat-slate clave salta mismo corto lleno barra, o los grupos editores y chats. excel.llena: lo de {Habia} está en la misma celda; excel.hoja: lee cuatro columnas, una celda por renglón.
+# teclas: {Enter} {Shift+Enter} {Ctrl+Z} {Back} {Tab} {Izq} {Pausa 300} {Clic 6} (antes de la letra 6) {AltGr+a}
+#   {Habia texto} = lo que el campo ya tenía (en Excel, la celda de arriba). En Excel: {F2} {Alt+Enter} {Clic} (la celda de arriba) {Barra} (la de fórmulas).
+# esperado: \n es un salto de línea; "a~b" acepta cualquiera de los dos; "≈a", las mismas letras en el mismo orden, corregidas o no. En los chats, [..] es cada mensaje mandado y después lo que quedó en el campo.
+
+# 1 y 2
+espacio          | nav.editores ventana.texto ventana.rich word notas | "tambien " | "También "
+signos           | nav.input nav.lexical nav.ckeditor nav.tiptap ventana.texto ventana.rich word notas | "vi la opcion, la sesion. como va? " | "Vi la opción, la sesión. ¿Cómo va? "
+# MS: 2026-12-23: la caja Buscar del Bloc de notas junta letras igual que la hoja y no hay cómo pedirle el cambio sin teclas: ahí no se corrige.
+buscar           | notas.buscar | "tambien nose , bueno " | "tambien nose , bueno "
+nose-coma        | nav.input nav.lexical word notas | "yo nose , bueno " | "Yo no sé, bueno "
+# MS: 2026-12-23: a la tercera vez que se deshace, el corrector deja de insistir con esa palabra: van tres por palabra, y ninguna se usa en otro caso.
+deshacer         | ventana.texto chrome.input chrome.lexical | "ademas {Back}" | "ademas "
+deshacer-2       | firefox.input firefox.lexical notas | "todavia {Pausa 300}{Back}" | "todavia "
+# MS: 2026-12-23: a 40 ms, más rápido de lo que nadie reacciona.
+deshacer-rapido  | firefox.input firefox.lexical | "segun {Back}" | "segun "
+deshacer-3       | nav.ckeditor chrome.editable | "despues {Back}" | "despues "
+# MS: 2026-12-23: Word pone por su cuenta la mayúscula: al deshacer la nuestra puede quedar la suya.
+deshacer-word    | word | "asi {Back}" | "asi ~Asi "
+# MS: 2026-12-24: con un Retroceso de más ya no se sabe qué hay antes, y se corrige recién cuando se ve que el campo quedó vacío.
+borrar-de-mas    | nav.textarea nav.lexical nav.ckeditor ventana.texto ventana.rich word notas | "hola{Back}{Back}{Back}{Back}{Back}{Back}nos vemos en la sesion " | "Nos vemos en la sesión "
+retroceso-normal | nav.input word | "hola mundoo{Back} " | "Hola mundo "
+# 3
+pregunta-media   | nav.textarea nav.lexical word notas | "cuando puedas, como va la configuracion? " | "Cuando puedas, ¿cómo va la configuración? "
+pregunta-larga   | word | "como va la configuracion del servidor nuevo y la opcion de sesion para cada persona del equipo que empieza hoy temprano? " | "¿Cómo va la configuración del servidor nuevo y la opción de sesión para cada persona del equipo que empieza hoy temprano? " | 15
+# MS: 2026-12-24: en una página se reescribe desde el principio, y un editor lento tarda en mostrarlo. Con más de 90 letras no se toca: queda sin el ¿ y sin la tilde de cómo.
+pregunta-80      | nav.editores | "como va la configuracion del servidor nuevo para el equipo que empieza hoy? {Pausa 1500}" | "¿Cómo va la configuración del servidor nuevo para el equipo que empieza hoy? "
+pregunta-larga-web | nav.editores | "como va la configuracion del servidor nuevo y la opcion de sesion para cada persona del equipo que empieza hoy temprano? " | "Como va la configuración del servidor nuevo y la opción de sesión para cada persona del equipo que empieza hoy temprano? " | 15
+# 4 (40 palabras)
+largo-60         | chrome.textarea | "la configuracion del servidor nuevo y tambien la opcion de sesion para cada persona del equipo , nose bien. tambien hace falta otra configuracion para la sesion de prueba con una opcion distinta , nose nada. la opcion final queda lista hoy. " | "La configuración del servidor nuevo y también la opción de sesión para cada persona del equipo, no sé bien. También hace falta otra configuración para la sesión de prueba con una opción distinta, no sé nada. La opción final queda lista hoy. " | 60
+largo-25         | nav.lexical word | "la configuracion del servidor nuevo y tambien la opcion de sesion para cada persona del equipo , nose bien. tambien hace falta otra configuracion para la sesion de prueba con una opcion distinta , nose nada. la opcion final queda lista hoy. " | "La configuración del servidor nuevo y también la opción de sesión para cada persona del equipo, no sé bien. También hace falta otra configuración para la sesión de prueba con una opción distinta, no sé nada. La opción final queda lista hoy. " | 25
+# MS: 2026-12-24: a 0 ms, más rápido que cualquier persona, lo que depende de ver el campo puede quedar como se escribió: alcanza con que no falte ni sobre una letra.
+rafaga           | nav.textarea nav.lexical nav.ckeditor nav.tiptap nav.slate ventana.rich word | "la configuracion del servidor nuevo y tambien la opcion de sesion para cada persona del equipo , nose bien. tambien hace falta otra configuracion para la sesion de prueba con una opcion distinta , nose nada. la opcion final queda lista hoy. " | "≈La configuración del servidor nuevo y también la opción de sesión para cada persona del equipo, no sé bien. También hace falta otra configuración para la sesión de prueba con una opción distinta, no sé nada. La opción final queda lista hoy. " | 0
+# MS: 2026-12-23: a 0 ms el Bloc de notas no llega a mostrar lo escrito, y ahí no se toca: alcanza con que no falte ni sobre una letra.
+rafaga-notas     | notas | "la configuracion del servidor nuevo y tambien la opcion de sesion para cada persona del equipo , nose bien. tambien hace falta otra configuracion para la sesion de prueba con una opcion distinta , nose nada. la opcion final queda lista hoy. " | "≈La configuración del servidor nuevo y también la opción de sesión para cada persona del equipo, no sé bien. También hace falta otra configuración para la sesión de prueba con una opción distinta, no sé nada. La opción final queda lista hoy. " | 0
+# 5
+chat-enter       | nav.chats | "nos vemos en la sesion{Enter}" | "[Nos vemos en la sesión]"
+chat-shift       | chrome.chats firefox.chat-lexical firefox.chat-ckeditor | "hola equipo{Shift+Enter}va la opcion{Enter}" | "[Hola equipo\nVa la opción]"
+# 6
+tilde-medio      | nav.input nav.lexical word | "ma{AltGr+n}ana vamos " | "Mañana vamos "
+tilde-bordes     | nav.input nav.lexical word | "{AltGr+u}ltimo caf{AltGr+e} " | "Último café "
+# 7
+clave            | nav.clave ventana.clave | "tambien nose como? " | "tambien nose como? "
+clave-salta      | nav.salta | "juanptambien nose " | "juanp/tambien nose "
+# MS: 2026-12-23: ingreso en dos pasos: el mismo campo pasa a ser la contraseña, sin que cambie el foco.
+clave-mismo      | nav.mismo | "juanp{Enter}tambien nose " | "juanp/tambien nose "
+# MS: 2026-12-23: un campo que no acepta más de 20 letras: la palabra que no entró no se corrige.
+maximo           | nav.corto | "necesito una opcion mas " | "Necesito una opción "
+# MS: 2026-12-23: lleno, tampoco entra el Enter: antes del cursor queda otra palabra y no hay que tocarla. Espera un rato, como cuando alguien nota que no se escribe.
+maximo-enter     | nav.lleno | "quiero una opcion{Enter}{Pausa 300}mas {Pausa 300}como " | "Quiero una opci"
+# MS: 2026-12-23: la última s no entra y el Retroceso borra la que sí: "ma" no es "mas".
+maximo-borrar    | nav.lleno | "quiero todo mass{Back} " | "Quiero todo ma "
+# 8
+clic-medio       | nav.input nav.editable nav.lexical ventana.texto | "{Habia la pre de hoy}{Clic 6}sesion " | "la presesion  de hoy"
+# MS: 2026-12-23: Word inclina las comillas por su cuenta mientras se escribe. Si al cerrar la pregunta no se corrige, alcanza con que estén las mismas letras.
+comillas         | nav.lexical word notas | "la "opcion" y la sesion " | "La "opción" y la sesión ~La “opción” y la sesión "
+comillas-final   | nav.lexical word notas | "como va la "opcion"? " | "≈¿Cómo va la "opción"? "
+# 9
+excel-tab        | excel | "la opcion nueva{Tab}" | "La opción nueva"
+excel-sola       | excel | "opcion{Enter}" | "opcion"
+excel-completa   | excel | "{Habia configuracion general}configuracion lista{Enter}" | "Configuración lista"
+# MS: 2026-12-23: el mismo en la columna de al lado, para ver si solo falla la primera celda.
+excel-completa-bis | excel | "{Habia configuracion general}configuracion lista{Enter}" | "Configuración lista"
+excel-completa-2 | excel | "{Habia tambien puedo}tambien quiero{Enter}" | "También quiero"
+excel-celda      | excel | "la opcion nueva{Enter}" | "La opción nueva"
+# MS: 2026-12-23: borrar en una fórmula no hace que el resto se corrija como texto.
+excel-formula    | excel | "="a{Back}mision "&"la opcion "{Enter}" | "mision la opcion "
+# MS: 2026-12-24: varias celdas seguidas, y todo lo que no hay que tocar: fórmulas partidas, celdas que ya tenían algo y la barra de fórmulas.
+# MS: 2026-12-24: palabras que también están en la lista de Excel y de Word, y cambian de largo.
+excel-lista      | excel | "le voy a ablar dsde casa{Enter}" | "Le voy a hablar desde casa"
+excel-lista-2    | excel | "hoy aora que decir{Enter}" | "Hoy ahora que decir"
+word-lista       | word | "le voy a ablar dsde casa " | "Le voy a hablar desde casa "
+excel-varias     | excel.hoja | "la opcion nueva{Tab}va la sesion{Tab}sigo con la configuracion{Enter}la prueba de ayer salio bien{Enter}" | "La opción nueva\nVa la sesión\nSigo con la configuración\nLa prueba de ayer salió bien"
+excel-varias-rapido | excel.hoja | "la opcion nueva{Tab}va la sesion{Tab}sigo con la configuracion{Enter}la prueba de ayer salio bien{Enter}" | "≈la opcion nueva\nva la sesion\nsigo con la configuracion\nla prueba de ayer salio bien" | 0
+excel-numeros    | excel.hoja | "1500{Tab}factura 12 pagada{Tab}0,5{Enter}" | "1500\nFactura 12 pagada\n0,5~1500\nFactura 12 pagada\n0.5"
+excel-tilde      | excel.hoja | "{AltGr+u}ltimo caf{AltGr+e} solo{Tab}ma{AltGr+n}ana vamos{Enter}" | "Último café solo\nMañana vamos"
+excel-deshacer   | excel | "tambien {Pausa 300}{Back}puedo ir{Enter}" | "tambien puedo ir~Tambien puedo ir"
+excel-formula-clic | excel | "{Habia configuracion general}="la opcion "&{Clic}&" y la sesion "{Enter}" | "la opcion configuracion general y la sesion "
+excel-formula-renglon | excel | "="mision "&{Alt+Enter}"la opcion "{Enter}" | "mision la opcion "
+excel-renglon    | excel | "la opcion{Alt+Enter}va la sesion nueva{Enter}" | "≈la opcion\nva la sesion nueva"
+excel-editar     | excel.llena | "{Habia configuracion general}{F2} y la sesion nueva {Enter}" | "configuracion general y la sesion nueva "
+excel-encima     | excel.llena | "{Habia configuracion general}la opcion nueva{Enter}" | "≈la opcion nueva"
+excel-barra-vacia | excel | "{Barra}la opcion nueva {Enter}" | "≈la opcion nueva "
+excel-barra-llena | excel.llena | "{Habia configuracion general}{Barra} y la sesion nueva {Enter}" | "configuracion general y la sesion nueva "
+excel-barra-formula | excel | "{Barra}="mision "&"la opcion "{Enter}" | "mision la opcion "
+# MS: 2026-12-24: la última palabra de la celda, con Enter, con Tab y con Mayús+Enter; y lo que Excel completa solo, que con Enter y Tab se acepta.
+excel-ultima     | excel | "va la sesion{Enter}" | "Va la sesión"
+excel-ultima-tab | excel | "va la sesion{Tab}" | "Va la sesión"
+excel-ultima-sube | excel | "va la sesion{Shift+Enter}" | "Va la sesión"
+excel-ultima-rapido | excel.hoja | "va la sesion{Tab}sigo con la configuracion{Enter}" | "≈va la sesion\nsigo con la configuracion" | 0
+excel-acepta     | excel | "{Habia pago de telefonia}pago de telefo{Enter}" | "pago de telefonia~Pago de telefonia"
+excel-acepta-tab | excel | "{Habia factura de telefonia}factura de telefo{Tab}" | "factura de telefonia~Factura de telefonia"
+# Rápido: Excel puede completar un instante después de poner la letra.
+excel-acepta-0   | excel | "{Habia recibo de telefonia}recibo de telefo{Enter}" | "recibo de telefonia~Recibo de telefonia" | 0
+excel-acepta-10  | excel | "{Habia cuota de telefonia}cuota de telefo{Tab}" | "cuota de telefonia~Cuota de telefonia" | 10
+# Escrito al principio de una celda que ya tenía algo: lo que sigue no se borra.
+excel-principio  | excel.llena | "{Habia  ya}{F2}{Izq}{Izq}{Izq}{Pausa 300}va la sesion{Enter}" | "Va la sesion ya~va la sesion ya"
+excel-principio-tab | excel.llena | "{Habia  ya}{F2}{Izq}{Izq}{Izq}{Pausa 300}va la opcion{Tab}" | "Va la opcion ya~va la opcion ya"
+# Lo que completa después de corregir no se acepta: nadie llegó a verlo.
+excel-no-acepta  | excel | "{Habia La sesión nueva}la sesion{Enter}" | "La sesión"
+# 11: el Bloc de notas
+pregunta-corta   | notas | "como va? " | "¿Cómo va? "
+dos-preguntas    | notas | "como va? como sigue? " | "¿Cómo va? ¿Cómo sigue? "
+antes-de-enter   | notas | "va la opcion{Enter}sigo con la sesion " | "Va la opción\nSigo con la sesión "
+shift-pegada     | notas | "nose Hola " | "≈No sé Hola " | 0
+ctrl-z           | notas | "tambien {Pausa 300}{Ctrl+Z}" | "tambien ~También ~También"
+# 12 (100 palabras; el Enter confirma la celda de Excel)
+cien             | chrome.textarea firefox.textarea chrome.lexical word excel | "la configuracion del servidor nuevo esta lista para el equipo que empieza hoy. tambien quiero revisar la opcion de sesion , porque nose si todo alcanza. como va la sesion? la prueba de ayer fue bien. tambien hay una opcion distinta para cada persona , y la configuracion de cada una queda guardada. como sigue la sesion? el lunes vemos la lista final con todo el equipo. tambien falta sumar la configuracion de prueba , nose nada de eso. la opcion final queda para el martes. gracias por toda la ayuda , nos vemos en la sesion de la tarde para cerrar el tema. {Enter}" | "La configuración del servidor nuevo está lista para el equipo que empieza hoy. También quiero revisar la opción de sesión, porque no sé si todo alcanza. ¿Cómo va la sesión? La prueba de ayer fue bien. También hay una opción distinta para cada persona, y la configuración de cada una queda guardada. ¿Cómo sigue la sesión? El lunes vemos la lista final con todo el equipo. También falta sumar la configuración de prueba, no sé nada de eso. La opción final queda para el martes. Gracias por toda la ayuda, nos vemos en la sesión de la tarde para cerrar el tema. " | 30
+# 13: --solo aca, en un chat con uno mismo. Los que terminan en Enter (dos como mucho) lo mandan:
+#   antes del Enter se compara la caja con lo de adentro de [..].
+aca-borra        | aca | "tambien x" | "También x"
+# MS: 2026-12-24: en WhatsApp Web, la carita y la lista las cambia la página: alcanza con que estén las mismas letras. La lista va última: puede dejar una viñeta vacía.
+aca-pregunta     | aca | "cuando puedas, como va la configuracion? " | "Cuando puedas, ¿cómo va la configuración? "
+aca-deshacer     | aca | "quizas {Pausa 300}{Back}" | "quizas "
+aca-borra-de-mas | aca | "hola{Back}{Back}{Back}{Back}{Back}{Back}nos vemos en la sesion " | "Nos vemos en la sesión "
+aca-renglones    | aca | "hola juan{Shift+Enter}como va la sesion?{Shift+Enter}mas tarde te aviso " | "Hola Juan\n¿Cómo va la sesión?\nMás tarde te aviso "
+aca-carita       | aca | "hola :) necesito mas pan " | "≈Hola necesito más pan "
+aca-negrita      | aca | "*tambien* va la opcion " | "≈También va la opción "
+aca-rapido       | aca | "tambien necesito mas tiempo , el lunes te paso la configuracion " | "También necesito más tiempo, el lunes te paso la configuración " | 25
+# MS: 2026-12-23: cien palabras en el chat de verdad, sin mandarlas: al final se borran.
+aca-cien         | aca | "la configuracion del servidor nuevo esta lista para el equipo que empieza hoy. tambien quiero revisar la opcion de sesion , porque nose si todo alcanza. como va la sesion? la prueba de ayer fue bien. tambien hay una opcion distinta para cada persona , y la configuracion de cada una queda guardada. como sigue la sesion? el lunes vemos la lista final con todo el equipo. tambien falta sumar la configuracion de prueba , nose nada de eso. la opcion final queda para el martes. gracias por toda la ayuda , nos vemos en la sesion de la tarde para cerrar el tema. " | "La configuración del servidor nuevo está lista para el equipo que empieza hoy. También quiero revisar la opción de sesión, porque no sé si todo alcanza. ¿Cómo va la sesión? La prueba de ayer fue bien. También hay una opción distinta para cada persona, y la configuración de cada una queda guardada. ¿Cómo sigue la sesión? El lunes vemos la lista final con todo el equipo. También falta sumar la configuración de prueba, no sé nada de eso. La opción final queda para el martes. Gracias por toda la ayuda, nos vemos en la sesión de la tarde para cerrar el tema. " | 30
+aca-enter        | aca | "nos vemos en la sesion {Enter}" | "[Nos vemos en la sesión ]"
+aca-shift-enter  | aca | "hola equipo{Shift+Enter}va la opcion {Enter}" | "[Hola equipo\nVa la opción ]"
+aca-lista        | aca | "- tambien va la opcion " | "≈También va la opción "
+# 14: la tecla de pausar (Windows+Mayús+O), dos veces
+pausa            | ventana.texto | "{Pausar}tambien {Pausar}{Pausa 300}va la opcion " | "tambien va la opción "
+# 10 (al final: después el foco queda en la barra)
+barra            | nav.barra | "tambien nose " | "tambien nose "

@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <!-- MS: 2026-12-23: ThemeMode (Fluent) sigue marcado como experimental en .NET 11. -->
+    <NoWarn>$(NoWarn);WPF0001</NoWarn>
+    <Version>1.0.0</Version>
+    <Product>Corrector</Product>
+    <StartupObject>Corrector.Program</StartupObject>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <!-- MS: 2026-12-23: el gancho corre con cada tecla: que ninguna espere una recolección de memoria larga ni una compilación. -->
+    <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+    <TieredPGO>false</TieredPGO>
+    <SatelliteResourceLanguages>es</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- MS: 2026-12-23: WinForms solo aporta el icono de la bandeja; sus usings chocan con los de WPF. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+    <Compile Remove="Prueba\**;datos\**;bin\**;obj\**" />
+    <EmbeddedResource Include="Assets\*.ico;Assets\*.bin" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="casos.txt" LogicalName="casos.txt" />
+  </ItemGroup>
+</Project>

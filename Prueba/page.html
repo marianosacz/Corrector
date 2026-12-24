@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>PruebaCorrector</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ckeditor5@44.3.0/dist/browser/ckeditor5.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css">
+<style>
+  body { font: 14px Arial, sans-serif; max-width: 640px; margin: 12px; }
+  .field { margin: 0 0 10px; }
+  input, textarea, [contenteditable=true] { font: 14px Arial, sans-serif; width: 600px; box-sizing: border-box; }
+  .mount > [contenteditable=true], #editable { border: 1px solid #888; padding: 6px; min-height: 32px; white-space: pre-wrap; }
+  p { margin: 0; }
+</style></head>
+<body>
+<div class="field">input <input id="input" autocomplete="off"></div>
+<div class="field">textarea <textarea id="textarea" rows="3"></textarea></div>
+<div class="field">editable <div id="editable" contenteditable="true"></div></div>
+<div class="field">clave <input id="clave" type="password" autocomplete="off"></div>
+<div class="field">usuario <input id="usuario" autocomplete="off"><br>y clave <input id="clave2" type="password" autocomplete="off"></div>
+<div class="field">en dos pasos <input id="mismo" autocomplete="off"></div>
+<div class="field">hasta 20 letras <input id="corto" maxlength="20" autocomplete="off" style="width:300px"></div>
+<div class="field">hasta 15 letras, varios renglones <textarea id="lleno" maxlength="15" rows="2"></textarea></div>
+<div id="editors"></div>
+<div style="height:400px"></div>
+
+<script>
+// MS: 2026-12-23: cada campo sabe vaciarse (dejando un texto y el cursor al final), enfocarse y decir qué tiene.
+const fields = {}, failed = {};
+let mouse = null;
+document.addEventListener('mousemove', e => mouse = { x: e.clientX, y: e.clientY });
+
+const byId = id => document.getElementById(id);
+function native(name, el) {
+  fields[name] = {
+    el,
+    set(t) { if (el.isContentEditable) el.textContent = t; else el.value = t; },
+    focus() {
+      el.focus();
+      if (el.isContentEditable) { const s = getSelection(); s.selectAllChildren(el); s.collapseToEnd(); }
+      else el.setSelectionRange(el.value.length, el.value.length);
+    },
+    text: () => el.isContentEditable ? el.innerText : el.value,
+  };
+}
+native('input', byId('input'));
+native('textarea', byId('textarea'));
+native('editable', byId('editable'));
+native('clave', byId('clave'));
+native('corto', byId('corto'));
+native('lleno', byId('lleno'));
+byId('usuario').addEventListener('input', e => { if (e.target.value.length >= 5) byId('clave2').focus(); });
+fields.salta = {
+  el: byId('usuario'),
+  set() { byId('usuario').value = ''; byId('clave2').value = ''; },
+  focus() { byId('usuario').focus(); },
+  text: () => byId('usuario').value + '/' + byId('clave2').value,
+};
+
+// Ingreso en dos pasos: con Enter, el mismo campo pasa a ser el de la contraseña sin que se mueva el foco.
+let user = '';
+byId('mismo').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.target.type !== 'text') return;
+  user = e.target.value;
+  e.target.value = '';
+  e.target.type = 'password';
+});
+fields.mismo = {
+  el: byId('mismo'),
+  set() { user = ''; byId('mismo').value = ''; byId('mismo').type = 'text'; },
+  focus() { byId('mismo').focus(); },
+  text: () => user + '/' + byId('mismo').value,
+};
+
+function box(name) {
+  const wrap = document.createElement('div');
+  wrap.className = 'field';
+  wrap.id = 'box-' + name;
+  wrap.append(name);
+  const mount = document.createElement('div');
+  mount.className = 'mount';
+  wrap.append(mount);
+  byId('editors').append(wrap);
+  return [wrap, mount];
+}
+
+// Cada uno recibe dónde montarse y devuelve { el, set, focus, text }.
+const makers = {
+  async lexical(mount) {
+    const L = await import('https://esm.sh/lexical@0.21.0');
+    const P = await import('https://esm.sh/@lexical/plain-text@0.21.0?deps=lexical@0.21.0');
+    const el = document.createElement('div');
+    el.contentEditable = 'true';
+    mount.append(el);
+    const editor = L.createEditor({ namespace: 'p', onError: e => { throw e; } });
+    editor.setRootElement(el);
+    P.registerPlainText(editor);
+    return {
+      el,
+      set(t) {
+        editor.update(() => {
+          const p = L.$createParagraphNode();
+          if (t) p.append(L.$createTextNode(t));
+          L.$getRoot().clear().append(p);
+          p.selectEnd();
+        }, { discrete: true });
+      },
+      focus: () => { el.focus(); editor.focus(); },
+      text: () => editor.getEditorState().read(() => L.$getRoot().getChildren().map(c => c.getTextContent()).join('\n')),
+    };
+  },
+  async ckeditor(mount) {
+    const C = await import('https://cdn.jsdelivr.net/npm/ckeditor5@44.3.0/dist/browser/ckeditor5.js');
+    const el = document.createElement('div');
+    mount.append(el);
+    const editor = await C.ClassicEditor.create(el, { licenseKey: 'GPL', plugins: [C.Essentials, C.Paragraph], toolbar: [] });
+    const read = node => node.is('$text') || node.is('$textProxy') ? node.data
+      : node.is('element', 'softBreak') ? '\n' : [...node.getChildren()].map(read).join('');
+    return {
+      el: editor.editing.view.getDomRoot(),
+      set(t) {
+        editor.model.change(writer => {
+          const root = editor.model.document.getRoot();
+          writer.remove(writer.createRangeIn(root));
+          const p = writer.createElement('paragraph');
+          writer.insert(p, root);
+          if (t) writer.insertText(t, p);
+          writer.setSelection(p, 'end');
+        });
+      },
+      focus: () => editor.editing.view.focus(),
+      text: () => [...editor.model.document.getRoot().getChildren()].map(read).join('\n'),
+    };
+  },
+  async tiptap(mount) {
+    const { Editor } = await import('https://esm.sh/@tiptap/core@2.27.3');
+    const { default: Kit } = await import('https://esm.sh/@tiptap/starter-kit@2.27.3?deps=@tiptap/core@2.27.3');
+    // Sin reglas de entrada ni pegado: acá solo importa lo que escribe el teclado.
+    const editor = new Editor({ element: mount, extensions: [Kit], enableInputRules: false, enablePasteRules: false });
+    return {
+      el: editor.view.dom,
+      set(t) {
+        editor.commands.setContent({ type: 'doc', content: [{ type: 'paragraph', content: t ? [{ type: 'text', text: t }] : [] }] });
+        editor.commands.focus('end');
+      },
+      focus: () => { editor.view.focus(); },
+      text: () => editor.getText({ blockSeparator: '\n' }),
+    };
+  },
+  async quill(mount) {
+    await new Promise((ok, no) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js';
+      s.onload = ok;
+      s.onerror = () => no(new Error('no cargó quill'));
+      document.head.append(s);
+    });
+    const el = document.createElement('div');
+    mount.append(el);
+    const quill = new Quill(el, { theme: 'snow', modules: { toolbar: false } });
+    return {
+      el: quill.root,
+      set(t) { quill.setText(t); quill.setSelection(t.length, 0); },
+      focus: () => quill.focus(),
+      text: () => quill.getText().replace(/\n$/, ''),
+    };
+  },
+  async slate(mount) {
+    const React = (await import('https://esm.sh/react@18.3.1')).default;
+    const { createRoot } = await import('https://esm.sh/react-dom@18.3.1/client?deps=react@18.3.1');
+    const S = await import('https://esm.sh/slate@0.112.0');
+    const R = await import('https://esm.sh/slate-react@0.112.1?deps=react@18.3.1,react-dom@18.3.1,slate@0.112.0');
+    const editor = R.withReact(S.createEditor());
+    const paragraph = t => [{ type: 'paragraph', children: [{ text: t }] }];
+    createRoot(mount).render(React.createElement(R.Slate, { editor, initialValue: paragraph('') },
+      React.createElement(R.Editable, { id: mount.parentElement.id + '-el' })));
+    let el;
+    for (let i = 0; i < 100 && !(el = mount.querySelector('[contenteditable=true]')); i++) await new Promise(r => setTimeout(r, 50));
+    if (!el) throw new Error('slate no se dibujó');
+    return {
+      el,
+      set(t) {
+        S.Transforms.deselect(editor);
+        editor.children = paragraph(t);
+        S.Transforms.select(editor, S.Editor.end(editor, []));
+        editor.onChange();
+      },
+      focus: () => R.ReactEditor.focus(editor),
+      text: () => editor.children.map(n => S.Node.string(n)).join('\n'),
+    };
+  },
+};
+
+async function build(name, chat) {
+  const full = (chat ? 'chat-' : '') + name;
+  try {
+    const [wrap, mount] = box(full);
+    const field = await makers[name](mount);
+    if (chat) {
+      field.sent = [];
+      // Como hacen los chats: Enter sin Shift manda y vacía. Se ataja en la caja, antes de que lo vea el editor.
+      wrap.addEventListener('keydown', e => {
+        if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+        e.preventDefault();
+        e.stopPropagation();
+        field.sent.push(field.text());
+        setTimeout(() => { field.set(''); field.focus(); });
+      }, true);
+    }
+    fields[full] = field;
+  } catch (e) { failed[full] = String(e.message || e); }
+}
+
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+function caret(el, n) {
+  if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+    const style = getComputedStyle(el), canvas = document.createElement('canvas').getContext('2d'), r = el.getBoundingClientRect();
+    canvas.font = style.font;
+    const px = k => parseFloat(style[k]) || 0;
+    return { x: r.left + px('borderLeftWidth') + px('paddingLeft') + canvas.measureText(el.value.slice(0, n)).width - el.scrollLeft,
+             y: el.tagName === 'INPUT' ? r.top + r.height / 2 : r.top + px('borderTopWidth') + px('paddingTop') + px('fontSize') * 0.6 };
+  }
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let node; (node = walker.nextNode());) {
+    if (n <= node.length) {
+      const range = document.createRange();
+      range.setStart(node, n);
+      range.collapse(true);
+      const r = range.getBoundingClientRect();
+      return { x: r.left, y: r.top + r.height / 2 };
+    }
+    n -= node.length;
+  }
+  throw new Error('no está esa posición');
+}
+
+const orders = {
+  async vaciar(o) {
+    const f = fields[o.campo];
+    document.activeElement?.blur();
+    f.set(o.texto || '');
+    if (f.sent) f.sent.length = 0;
+    await wait(30);
+    f.el.scrollIntoView({ block: 'center' });
+    f.focus();
+  },
+  async enfocar(o) { const f = fields[o.campo]; if (!f.el.contains(document.activeElement)) f.focus(); },
+  async leer(o) { const f = fields[o.campo]; return { texto: f.text(), enviados: f.sent ?? null }; },
+  async punto(o) { return { ...caret(fields[o.campo].el, o.n), dpr: devicePixelRatio }; },
+  async raton() { return mouse && { ...mouse, dpr: devicePixelRatio }; },
+  async olvidar_raton() { mouse = null; },
+  async estado() { return { campos: Object.keys(fields), fallas: failed, activo: document.activeElement?.id || document.activeElement?.tagName }; },
+};
+
+async function serve() {
+  for (;;) {
+    try {
+      const o = await (await fetch('/orden')).json();
+      if (!o.id) continue;
+      let answer;
+      try { answer = { id: o.id, valor: (await orders[o.orden](o)) ?? null }; }
+      catch (e) { answer = { id: o.id, error: String(e.message || e) }; }
+      await fetch('/respuesta', { method: 'POST', body: JSON.stringify(answer) });
+    } catch { await wait(200); }
+  }
+}
+
+(async () => {
+  for (const name of Object.keys(makers))
+    for (const chat of [false, true])
+      await Promise.race([build(name, chat), wait(8000).then(() => fields[(chat ? 'chat-' : '') + name] || (failed[(chat ? 'chat-' : '') + name] ??= 'tardó más de 8 s en cargar'))]);
+  await fetch('/listo', { method: 'POST', body: '' });
+  serve();
+})();
+</script>
+</body></html>
